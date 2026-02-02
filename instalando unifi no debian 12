@@ -1,0 +1,66 @@
+##instalando unifi no debian 12
+
+# Atualizar sistema
+apt-get update && apt-get upgrade -y
+
+# Instalar dependências
+apt-get install ca-certificates apt-transport-https gnupg curl sudo wget firewalld -y
+
+# Adicionar chave GPG UniFi (método correto)
+curl -fsSL https://dl.ui.com/unifi/unifi-repo.gpg | \
+  sudo gpg -o /usr/share/keyrings/unifi-repo.gpg --dearmor
+
+# Adicionar repositório UniFi (método correto)
+echo 'deb [ signed-by=/usr/share/keyrings/unifi-repo.gpg ] https://www.ui.com/downloads/unifi/debian stable ubiquiti' | \
+  sudo tee /etc/apt/sources.list.d/100-ubnt-unifi.list
+# Adicionar chave GPG MongoDB
+curl -fsSL https://pgp.mongodb.com/server-8.0.asc | \
+  gpg --dearmor | sudo tee /usr/share/keyrings/mongodb-server-8.0.gpg > /dev/null
+
+# Adicionar repositório MongoDB
+echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] http://repo.mongodb.org/apt/debian bookworm/mongodb-org/8.0 main" | \
+  sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+
+# Atualizar repositórios
+sudo apt-get update
+
+# Instalar versão específica do MongoDB
+sudo apt-get install -y \
+  mongodb-org=8.0.12 \
+  mongodb-org-database=8.0.12 \
+  mongodb-org-server=8.0.12 \
+  mongodb-mongosh \
+  mongodb-org-mongos=8.0.12 \
+  mongodb-org-tools=8.0.12
+
+sudo systemctl enable --now mongod && sudo systemctl status mongod
+
+# Instalar UniFi Controller
+sudo apt-get update && sudo apt-get install unifi -y
+
+# Iniciar e habilitar UniFi
+sudo systemctl enable --now unifi.service && sudo systemctl status unifi.service
+
+
+# Iniciar e habilitar firewalld
+sudo systemctl enable --now firewalld && sudo systemctl status firewalld
+
+# Liberar todas as portas do UniFi de uma vez
+sudo firewall-cmd --permanent \
+  --add-port=53/tcp --add-port=53/udp \
+  --add-port=3478/udp \
+  --add-port=8080/tcp \
+  --add-port=8443/tcp \
+  --add-port=8880-8882/tcp \
+  --add-port=8843/tcp \
+  --add-port=8444/tcp \
+  --add-port=6789/tcp \
+  --add-port=27117/tcp \
+  --add-port=10001/udp \
+  --add-port=1900/udp \
+  --add-port=5514/udp \
+  --add-port=22/tcp --add-port=22/udp \
+  --add-port=443/tcp --add-port=443/udp
+
+# Recarregar e verificar
+sudo firewall-cmd --reload && sudo firewall-cmd --list-ports
